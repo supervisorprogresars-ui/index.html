@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Paquetería PRO</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #111;
+  color: white;
+  padding: 10px;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0;
+  border-radius: 5px;
+  border: none;
+}
+
+button { background: gold; }
+
+.admin-btn { background: red; color: white; }
+.call-btn { background: green; color: white; }
+
+.card {
+  background: #222;
+  padding: 10px;
+  margin-top: 10px;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>📦 Paquetería PRO</h1>
+
+<button class="admin-btn" onclick="loginAdmin()">🔐 Administrador</button>
+
+<h3>Registrar paquete</h3>
+
+<select id="conjunto"></select>
+
+<input id="torre" placeholder="Torre">
+<input id="apartamento" placeholder="Apartamento">
+<input id="guia" placeholder="Número de guía">
+<input id="transportadora" placeholder="Transportadora">
+<input id="residente" placeholder="Nombre del residente">
+<input id="celular" placeholder="Celular residente">
+<input id="recibe" placeholder="Guarda que recibe">
+
+<button onclick="guardarPaquete()">Guardar</button>
+
+<h3>Paquetes</h3>
+<div id="lista"></div>
+
+<script>
+let paquetes = JSON.parse(localStorage.getItem("paquetes")) || [];
+
+let conjuntos = [
+"Cantarrana","Mirador del virrey","San Rafael","Bosques","Quintas",
+"Corinto","Torre campo 1","Torre campo 2","Nueva castilla",
+"Casas 3","Alameda","Brisas","Fortaleza"
+];
+
+conjuntos.sort();
+
+let select = document.getElementById("conjunto");
+conjuntos.forEach(c => {
+  let option = document.createElement("option");
+  option.value = c;
+  option.textContent = c;
+  select.appendChild(option);
+});
+
+// LOGIN ADMIN
+function loginAdmin() {
+  let clave = prompt("Clave:");
+  if (clave === "Supervisor123") panelAdmin();
+  else alert("Incorrecta");
+}
+
+// PANEL ADMIN
+function panelAdmin() {
+
+  let html = `<h2>🔐 Panel Admin</h2>
+  <button onclick="location.reload()">Volver</button>
+  <button onclick="exportar()">📊 Descargar Excel</button>`;
+
+  html += `<h3>Historial</h3>`;
+
+  paquetes.forEach(p => {
+    html += `
+      <div class="card">
+        <b>${p.conjunto}</b><br>
+        ${p.torre} - ${p.apartamento}<br>
+        ${p.residente}<br>
+        Entrada: ${p.fechaEntrada}<br>
+        Entrega: ${p.fechaEntrega || "Pendiente"}<br>
+        Estado: ${p.firmado ? "Entregado" : "Pendiente"}
+      </div>
+    `;
+  });
+
+  document.body.innerHTML = html;
+}
+
+// EXPORTAR CSV
+function exportar() {
+
+  let csv = "Conjunto,Torre,Apto,Residente,Entrada,Entrega,Estado\n";
+
+  paquetes.forEach(p => {
+    csv += `${p.conjunto},${p.torre},${p.apartamento},${p.residente},${p.fechaEntrada},${p.fechaEntrega || ""},${p.firmado ? "Entregado" : "Pendiente"}\n`;
+  });
+
+  let blob = new Blob([csv], { type: "text/csv" });
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "paquetes.csv";
+  a.click();
+}
+
+// GUARDAR
+function guardarPaquete() {
+
+  let paquete = {
+    conjunto: conjunto.value,
+    torre: torre.value,
+    apartamento: apartamento.value,
+    guia: guia.value,
+    transportadora: transportadora.value,
+    residente: residente.value,
+    celular: celular.value,
+    recibe: recibe.value,
+
+    fechaEntrada: new Date().toLocaleString(),
+
+    fechaEntrega: "",
+    firmado: false
+  };
+
+  paquetes.push(paquete);
+  localStorage.setItem("paquetes", JSON.stringify(paquetes));
+
+  alert("Guardado ✅");
+  location.reload();
+}
+
+// MOSTRAR
+function mostrar() {
+
+  let html = "";
+
+  paquetes.forEach((p, i) => {
+    html += `
+      <div class="card">
+        <b>${p.conjunto}</b><br>
+        ${p.torre} - ${p.apartamento}<br>
+        ${p.residente}<br>
+        📅 ${p.fechaEntrada}<br>
+
+        <a href="tel:${p.celular}">
+          <button class="call-btn">📞 Llamar</button>
+        </a>
+
+        ${!p.firmado ? `<button onclick="entregar(${i})">Dar salida</button>` : "✅ Entregado"}
+      </div>
+    `;
+  });
+
+  document.getElementById("lista").innerHTML = html;
+}
+
+// ENTREGAR
+function entregar(i) {
+
+  paquetes[i].firmado = true;
+  paquetes[i].fechaEntrega = new Date().toLocaleString();
+
+  localStorage.setItem("paquetes", JSON.stringify(paquetes));
+  location.reload();
+}
+
+mostrar();
+</script>
+
+</body>
+</html>
